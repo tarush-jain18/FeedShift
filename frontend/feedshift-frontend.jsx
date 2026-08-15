@@ -208,7 +208,7 @@ const useAuth = () => useContext(AuthContext);
 // ============================================================================
 // API CONFIG & ADAPTERS
 // ============================================================================
-const API_BASE = 'http://127.0.0.1:8000';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
 const CATEGORY_STYLES = {
   Science:    { color: '#3B82F6', image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=300&fit=crop' },
