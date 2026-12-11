@@ -1,14 +1,13 @@
 from database.connection import SessionLocal
 from models.models import Case, Evidence
 
-
 db = SessionLocal()
 
 try:
     # Prevent duplicate seeding on every Render deployment
-    existing_case = db.query(Case).filter(
-        Case.title == "Viral Post Claims Scientists Discovered Water on Mars"
-    ).first()
+    existing_case = (
+        db.query(Case).filter(Case.title == "Viral Post Claims Scientists Discovered Water on Mars").first()
+    )
 
     if existing_case:
         print(f"Case already exists with ID: {existing_case.id}")
@@ -41,10 +40,7 @@ try:
                 case_id=case.id,
                 type="social_media",
                 title="Original Viral Post",
-                content=(
-                    "Scientists have discovered rivers of liquid water flowing "
-                    "on Mars right now!"
-                ),
+                content=("Scientists have discovered rivers of liquid water flowing on Mars right now!"),
                 source="Social Media",
                 url="https://example.com/viral-post",
                 credibility=20,
@@ -53,10 +49,7 @@ try:
                 case_id=case.id,
                 type="official_source",
                 title="NASA Mars Water Research",
-                content=(
-                    "Research has provided evidence of water ice and past water "
-                    "activity on Mars."
-                ),
+                content=("Research has provided evidence of water ice and past water activity on Mars."),
                 source="NASA",
                 url="https://www.nasa.gov/",
                 credibility=95,

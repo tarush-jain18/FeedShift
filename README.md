@@ -46,25 +46,18 @@ FeedShift/
 
 ### Backend
 
+Requires Python 3.11+ (CI runs 3.12).
+
 ```bash
 cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-```
-
-Create `backend/.env`:
-
-```env
-DATABASE_URL=postgresql://user:password@localhost:5432/feedshift
-SECRET_KEY=change-me
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-```
-
-```bash
+cp .env.example .env           # then set DATABASE_URL and SECRET_KEY
 python -m database.seed        # load the sample case
 uvicorn main:app --reload      # http://localhost:8000/docs
 ```
+
+The app refuses to start if `DATABASE_URL` or `SECRET_KEY` is missing. Tables are created on startup with `create_all`; there are no migrations yet, so schema changes need a fresh database.
 
 ### Frontend
 
@@ -75,12 +68,23 @@ echo "VITE_API_URL=http://localhost:8000" > .env
 npm run dev                    # http://localhost:5173
 ```
 
+## Running tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+ruff check . && ruff format --check .
+pytest --cov=.
+```
+
+The suite uses a throwaway SQLite database and needs no external services or keys. It covers registration and login, authorization boundaries between users, scoring, verdicts and regression tests for the bugs listed in [AUDIT_REPORT.md](AUDIT_REPORT.md). GitHub Actions runs lint, format check, tests and a frontend build on every push.
+
 ## API
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/auth/register` | Create an account |
-| POST | `/auth/login` | Get a JWT |
+| POST | `/auth/register` | Create an account (JSON body: `username`, `email`, `password` ≥ 8 chars) |
+| POST | `/auth/login` | Get a JWT (OAuth2 form: `username` = email, `password`) |
 | GET | `/cases/` | List cases |
 | GET | `/cases/{case_id}` | Case with evidence |
 | POST | `/investigation/start` | Open an investigation |
@@ -89,6 +93,10 @@ npm run dev                    # http://localhost:5173
 | POST | `/investigation/{id}/verdict` | Submit verdict and get scored |
 | GET | `/profile/` | Current player's stats |
 | GET | `/leaderboard/` | Rankings |
+
+Errors use real HTTP status codes (401, 403, 404, 409, 422) and a consistent body: `{"error": "message", ...}`.
+
+**Game rules enforced by the API:** each (evidence, action) pair earns points once per investigation, and each case can be completed once per player.
 
 More detail in [`frontend/API_INTEGRATION_GUIDE.md`](frontend/API_INTEGRATION_GUIDE.md) and [`frontend/ARCHITECTURE.md`](frontend/ARCHITECTURE.md).
 

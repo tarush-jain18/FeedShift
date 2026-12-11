@@ -19,3 +19,8 @@ dist/
 .vscode/
 .idea/
 *.log
+
+# Test artifacts
+.coverage
+.pytest_cache/
+htmlcov/

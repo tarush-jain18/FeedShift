@@ -2,6 +2,12 @@ import React, { useState, createContext, useContext, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
+
+// Turns an axios error into the backend's {"error": "..."} message when available.
+const apiErrorMessage = (err) =>
+  (err && err.response && err.response.data && err.response.data.error) ||
+  (err && err.message) ||
+  'Request failed';
 import {
   Brain, LogOut, Home, Zap, TrendingUp, Target, Search, Share2, Eye, Flag,
   ChevronRight, Menu, X, Play, Clock, Award, User, Settings, AlertCircle,
@@ -141,11 +147,14 @@ const AuthProvider = ({ children }) => {
       formData.append('username', email);
       formData.append('password', password);
 
-      const response = await axios.post(`${API_BASE}/auth/login`, formData, {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-      });
-
-      if (response.data.error) throw new Error(response.data.error);
+      let response;
+      try {
+        response = await axios.post(`${API_BASE}/auth/login`, formData, {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+        });
+      } catch (err) {
+        throw new Error(apiErrorMessage(err));
+      }
 
       const { access_token, user_id, username } = response.data;
       localStorage.setItem('fs_token', access_token);
@@ -167,9 +176,12 @@ const AuthProvider = ({ children }) => {
   const register = async (email, password, name) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ username: name, email, password });
-      const response = await axios.post(`${API_BASE}/auth/register?${params.toString()}`);
-      if (response.data.error) throw new Error(response.data.error);
+      // Credentials go in the JSON body, never in the URL.
+      try {
+        await axios.post(`${API_BASE}/auth/register`, { username: name, email, password });
+      } catch (err) {
+        throw new Error(apiErrorMessage(err));
+      }
       return await login(email, password);
     } finally {
       setLoading(false);
@@ -274,10 +286,18 @@ const apiService = {
   },
   startInvestigation: async (caseId) => {
     const token = localStorage.getItem('fs_token');
-    const res = await axios.post(`${API_BASE}/investigation/start`, null, {
-      params: { case_id: Number(caseId) }, headers: { Authorization: `Bearer ${token}` }
-    });
-    return res.data;
+    try {
+      const res = await axios.post(`${API_BASE}/investigation/start`, null, {
+        params: { case_id: Number(caseId) }, headers: { Authorization: `Bearer ${token}` }
+      });
+      return res.data;
+    } catch (err) {
+      // 409: this case was already solved; return its investigation so the UI can show it.
+      if (err.response && err.response.status === 409) {
+        return { ...err.response.data, status: 'completed' };
+      }
+      throw err;
+    }
   },
   investigationAction: async (investigationId, actionType, evidenceId) => {
     const token = localStorage.getItem('fs_token');

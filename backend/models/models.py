@@ -1,10 +1,14 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import declarative_base, relationship
 
-
 Base = declarative_base()
+
+
+def _utcnow() -> datetime:
+    """Naive UTC timestamp (the columns are timezone-naive)."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class User(Base):
@@ -19,12 +23,9 @@ class User(Base):
     xp = Column(Integer, default=0)
     cases_completed = Column(Integer, default=0)
 
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
-    investigations = relationship(
-        "Investigation",
-        back_populates="user"
-    )
+    investigations = relationship("Investigation", back_populates="user")
 
 
 class Case(Base):
@@ -42,17 +43,11 @@ class Case(Base):
     explanation = Column(String, nullable=False)
 
     published_date = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
-    evidence = relationship(
-        "Evidence",
-        back_populates="case"
-    )
+    evidence = relationship("Evidence", back_populates="case")
 
-    investigations = relationship(
-        "Investigation",
-        back_populates="case"
-    )
+    investigations = relationship("Investigation", back_populates="case")
 
 
 class Evidence(Base):
@@ -60,11 +55,7 @@ class Evidence(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    case_id = Column(
-        Integer,
-        ForeignKey("cases.id"),
-        nullable=False
-    )
+    case_id = Column(Integer, ForeignKey("cases.id"), nullable=False)
 
     type = Column(String(30), nullable=False)
     title = Column(String(200), nullable=False)
@@ -75,17 +66,11 @@ class Evidence(Base):
 
     credibility = Column(Integer, nullable=True)
 
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
-    case = relationship(
-        "Case",
-        back_populates="evidence"
-    )
+    case = relationship("Case", back_populates="evidence")
 
-    actions = relationship(
-        "InvestigationAction",
-        back_populates="evidence"
-    )
+    actions = relationship("InvestigationAction", back_populates="evidence")
 
 
 class Investigation(Base):
@@ -93,40 +78,23 @@ class Investigation(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    user_id = Column(
-        Integer,
-        ForeignKey("users.id"),
-        nullable=False
-    )
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
-    case_id = Column(
-        Integer,
-        ForeignKey("cases.id"),
-        nullable=False
-    )
+    case_id = Column(Integer, ForeignKey("cases.id"), nullable=False)
 
     status = Column(String(20), default="in_progress")
 
     final_verdict = Column(String(20), nullable=True)
     score = Column(Integer, default=0)
 
-    started_at = Column(DateTime, default=datetime.utcnow)
+    started_at = Column(DateTime, default=_utcnow)
     completed_at = Column(DateTime, nullable=True)
 
-    user = relationship(
-        "User",
-        back_populates="investigations"
-    )
+    user = relationship("User", back_populates="investigations")
 
-    case = relationship(
-        "Case",
-        back_populates="investigations"
-    )
+    case = relationship("Case", back_populates="investigations")
 
-    actions = relationship(
-        "InvestigationAction",
-        back_populates="investigation"
-    )
+    actions = relationship("InvestigationAction", back_populates="investigation")
 
 
 class InvestigationAction(Base):
@@ -134,28 +102,14 @@ class InvestigationAction(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    investigation_id = Column(
-        Integer,
-        ForeignKey("investigations.id"),
-        nullable=False
-    )
+    investigation_id = Column(Integer, ForeignKey("investigations.id"), nullable=False)
 
-    evidence_id = Column(
-        Integer,
-        ForeignKey("evidence.id"),
-        nullable=True
-    )
+    evidence_id = Column(Integer, ForeignKey("evidence.id"), nullable=True)
 
     action_type = Column(String(50), nullable=False)
 
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=_utcnow)
 
-    investigation = relationship(
-        "Investigation",
-        back_populates="actions"
-    )
+    investigation = relationship("Investigation", back_populates="actions")
 
-    evidence = relationship(
-        "Evidence",
-        back_populates="actions"
-    )
+    evidence = relationship("Evidence", back_populates="actions")
